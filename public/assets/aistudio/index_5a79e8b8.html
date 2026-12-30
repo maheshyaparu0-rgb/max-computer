@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description"
+    content="MAX COMPUTER – Premium Laptop Showcase, Inventory, Purchases, Billing & Business Management Dashboard" />
+  <title>MAX COMPUTER – Laptop Showcase &amp; Business Dashboard</title>
+
+  <!-- Google Fonts: Orbitron (Headings) & Inter (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap"
+    rel="stylesheet" />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css?v=20261224" />
+
+  <!-- Chart.js, html2canvas, jsPDF CDNs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+  <script src="app.js?v=20261224" defer></script>
+</head>
+
+<body>
+  <!-- Skip Link for Keyboard Accessibility -->
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
+
+  <!-- Top Navbar (Midnight Black) -->
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <button id="sidebarToggleBtn" class="icon-btn mobile-only" type="button" aria-label="Toggle navigation menu"
+        aria-expanded="false" aria-controls="appSidebar">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+
+      <a href="#home" class="brand-logo" id="brandHomeLink" aria-label="MAX COMPUTER Home">
+        <span class="brand-logo-img-wrap">
+          <img src="logo.png?v=20261209c" alt="MAX COMPUTER" class="brand-logo-img" />
+        </span>
+        <div class="brand-text">
+          <span class="brand-subtitle">LAPTOP STORE &amp; TECH HUB</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="topbar-right">
+      <a href="tel:+919595933909" class="topbar-pill phone-pill" aria-label="Call MAX COMPUTER +91 9595933909">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>+91 9595933909</span>
+      </a>
+      <a href="tel:+918329606757" class="topbar-pill phone-pill" aria-label="Call MAX COMPUTER +91 8329606757">
+        <span>📞 +91 8329606757</span>
+      </a>
+      <button id="adminAuthBtn" class="btn btn-outline-neon btn-sm" type="button">
+        <span id="adminAuthLabel">Admin Login</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- App Shell -->
+  <div class="app-shell">
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Collapsible Sidebar -->
+    <aside id="appSidebar" class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-section-label">Public Storefront</div>
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-route="home" type="button">
+          <span class="nav-icon" aria-hidden="true">🏠</span>
+          <span>Home (Showcase)</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section-label">
+        <span>Admin Workspace</span>
+        <span id="adminLockBadge" class="lock-badge" title="PIN protected">🔒 Locked</span>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-item" data-route="dashboard" type="button">
+          <span class="nav-icon" aria-hidden="true">📊</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-route="products" type="button">
+          <span class="nav-icon" aria-hidden="true">💻</span>
+          <span>Products</span>
+          <span id="sidebarProductCount" class="nav-pill">0/25</span>
+        </button>
+        <button class="nav-item" data-route="purchases" type="button">
+          <span class="nav-icon" aria-hidden="true">📦</span>
+          <span>Purchases</span>
+        </button>
+        <button class="nav-item" data-route="stock" type="button">
+          <span class="nav-icon" aria-hidden="true">🗄️</span>
+          <span>Stock</span>
+        </button>
+        <button class="nav-item" data-route="sales" type="button">
+          <span class="nav-icon" aria-hidden="true">🛒</span>
+          <span>Sales</span>
+        </button>
+        <button class="nav-item" data-route="invoices" type="button">
+          <span class="nav-icon" aria-hidden="true">🧾</span>
+          <span>Billing / Invoices</span>
+        </button>
+        <button class="nav-item" data-route="customers" type="button">
+          <span class="nav-icon" aria-hidden="true">👥</span>
+          <span>Customers</span>
+        </button>
+        <button class="nav-item" data-route="suppliers" type="button">
+          <span class="nav-icon" aria-hidden="true">🏭</span>
+          <span>Suppliers</span>
+        </button>
+        <button class="nav-item" data-route="storage" type="button">
+          <span class="nav-icon" aria-hidden="true">💾</span>
+          <span>Backup &amp; Storage</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-capacity">
+          <div class="capacity-row">
+            <span>Catalog Slots</span>
+            <strong id="sidebarSlotText">0/25</strong>
+          </div>
+          <div class="progress-track">
+            <div id="sidebarSlotBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <button id="sidebarLogoutBtn" class="btn btn-ghost btn-sm full-width" type="button" hidden>
+          Lock Admin Area
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main id="mainContent" class="main-content" tabindex="-1">
+      <!-- ==================== 1. HOME / SHOWCASE ==================== -->
+      <section id="view-home" class="view-section active" aria-labelledby="heroHeading">
+        <!-- Hero -->
+        <div class="hero-banner">
+          <div class="hero-bg-grid" aria-hidden="true"></div>
+          <div class="hero-content">
+            <div class="hero-badge">⚡ TRUSTED LAPTOP &amp; COMPUTER SPECIALISTS</div>
+            <h1 id="heroHeading" class="hero-logo-heading">
+              <span class="hero-logo-wrap">
+                <img src="logo.png?v=20261209c" alt="MAX COMPUTER" class="hero-logo-img" />
+              </span>
+            </h1>
+            <p class="hero-desc">
+              Explore curated <strong>Gaming</strong>, <strong>Creator</strong>, <strong>Workstation</strong> &amp;
+              <strong>Everyday</strong> laptops with verified hardware checks, honest pricing, and local store warranty
+              support.
+            </p>
+            <div class="hero-actions">
+              <a href="#catalogExplorer" class="btn btn-glow">Browse Laptops</a>
+              <a href="tel:+919595933909" class="btn btn-dark-outline">📞 +91 9595933909</a>
+              <a href="tel:+918329606757" class="btn btn-dark-outline">📞 +91 8329606757</a>
+              <a href="https://wa.me/919595933909?text=Hi%20MAX%20COMPUTER%2C%20I%20am%20looking%20for%20a%20laptop."
+                target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp">💬 WhatsApp Us</a>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat"><strong id="heroTotalModels">0</strong><span>Curated Models</span></div>
+              <div class="hero-stat"><strong id="heroReadyUnits">0</strong><span>Units Ready</span></div>
+              <div class="hero-stat"><strong>100%</strong><span>Tested &amp; Verified</span></div>
+            </div>
+          </div>
+
+          <!-- Inline SVG Gaming Laptop Illustration -->
+          <div class="hero-visual" aria-hidden="true">
+            <div class="laptop-stage">
+              <svg class="hero-laptop-svg" viewBox="0 0 460 320" role="img"
+                aria-label="Stylized gaming laptop illustration">
+                <defs>
+                  <linearGradient id="screenBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#0a0d1f" />
+                    <stop offset="55%" stop-color="#191645" />
+                    <stop offset="100%" stop-color="#0b2a4a" />
+                  </linearGradient>
+                  <linearGradient id="neonEdge" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#a855f7" />
+                    <stop offset="50%" stop-color="#2563ff" />
+                    <stop offset="100%" stop-color="#22d3ee" />
+                  </linearGradient>
+                  <linearGradient id="deckGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#11162b" />
+                    <stop offset="50%" stop-color="#1d2442" />
+                    <stop offset="100%" stop-color="#11162b" />
+                  </linearGradient>
+                </defs>
+                <!-- Ambient Glow -->
+                <ellipse cx="230" cy="285" rx="185" ry="18" fill="#2563ff" opacity="0.25" />
+                <!-- Lid -->
+                <rect x="70" y="24" width="320" height="196" rx="14" fill="#090c1a" stroke="url(#neonEdge)"
+                  stroke-width="3" />
+                <!-- Screen -->
+                <rect x="84" y="38" width="292" height="168" rx="8" fill="url(#screenBg)" />
+                <!-- Screen HUD Graphics -->
+                <circle cx="230" cy="120" r="54" fill="none" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="8 6"
+                  opacity="0.7" />
+                <circle cx="230" cy="120" r="38" fill="none" stroke="#ec4899" stroke-width="2" opacity="0.8" />
+                <text x="230" y="116" text-anchor="middle" fill="#ffffff" font-family="Orbitron, sans-serif"
+                  font-size="16" font-weight="800">MAX</text>
+                <text x="230" y="135" text-anchor="middle" fill="#22d3ee" font-family="Orbitron, sans-serif"
+                  font-size="10" font-weight="700">PRO SERIES</text>
+                <rect x="104" y="54" width="66" height="8" rx="4" fill="#8b5cf6" opacity="0.85" />
+                <rect x="104" y="68" width="42" height="6" rx="3" fill="#22d3ee" opacity="0.7" />
+                <rect x="294" y="164" width="64" height="24" rx="5" fill="#2563ff" opacity="0.35" stroke="#22d3ee"
+                  stroke-width="1" />
+                <text x="326" y="180" text-anchor="middle" fill="#e0f2fe" font-family="Inter, sans-serif" font-size="9"
+                  font-weight="700">RTX READY</text>
+                <!-- Base / Keyboard Deck -->
+                <polygon points="64,222 396,222 434,274 26,274" fill="url(#deckGrad)" stroke="url(#neonEdge)"
+                  stroke-width="2" />
+                <polygon points="88,232 372,232 390,252 70,252" fill="#090d1c" stroke="#334155" stroke-width="1" />
+                <rect x="190" y="257" width="80" height="12" rx="4" fill="#0f172a" stroke="#22d3ee" stroke-width="1"
+                  opacity="0.9" />
+                <!-- Front RGB Lightbar -->
+                <rect x="26" y="274" width="408" height="7" rx="3.5" fill="url(#neonEdge)" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div id="catalogExplorer" class="card filter-panel">
+          <div class="filter-top-row">
+            <div class="search-input-wrap">
+              <span class="search-icon" aria-hidden="true">🔍</span>
+              <input id="showcaseSearch" type="search" class="form-control"
+                placeholder="Search by brand, model, processor, GPU, RAM or storage..." aria-label="Search laptops" />
+            </div>
+            <div class="filter-meta">
+              <span id="showcaseResultCount" class="result-pill">0 laptops found</span>
+              <button id="clearShowcaseFiltersBtn" type="button" class="btn btn-ghost btn-sm">Clear filters</button>
+              <button id="clearDemoDataHomeBtn" type="button" class="btn btn-ghost btn-sm text-danger" hidden>Clear demo
+                data</button>
+            </div>
+          </div>
+
+          <div class="filter-grid">
+            <div class="form-group">
+              <label for="filterBrand">Brand</label>
+              <select id="filterBrand" class="form-control">
+                <option value="">All Brands</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="filterProcessor">Processor</label>
+              <select id="filterProcessor" class="form-control">
+                <option value="">All Processors</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="filterRam">RAM</label>
+              <select id="filterRam" class="form-control">
+                <option value="">All RAM</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="filterStorage">Storage</label>
+              <select id="filterStorage" class="form-control">
+                <option value="">All Storage</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="filterMinPrice">Min Price (₹)</label>
+              <input id="filterMinPrice" type="number" min="0" step="1000" class="form-control"
+                placeholder="e.g. 25000" />
+            </div>
+            <div class="form-group">
+              <label for="filterMaxPrice">Max Price (₹)</label>
+              <input id="filterMaxPrice" type="number" min="0" step="1000" class="form-control"
+                placeholder="e.g. 150000" />
+            </div>
+          </div>
+          <div class="price-slider-row">
+            <label for="filterPriceRange">Quick Max Budget: <strong id="filterPriceRangeLabel">No Limit</strong></label>
+            <input id="filterPriceRange" type="range" min="15000" max="300000" step="5000" value="300000" />
+          </div>
+        </div>
+
+        <!-- Filtered Catalog Grid (Shown prominently when filters active or always for full browse) -->
+        <div id="showcaseFilteredSection" class="showcase-block" hidden>
+          <div class="section-head">
+            <h2>Filtered Laptops</h2>
+            <span class="section-sub">Live matching results</span>
+          </div>
+          <div id="showcaseFilteredGrid" class="product-grid"></div>
+        </div>
+
+        <!-- Featured Laptops -->
+        <div id="showcaseFeaturedSection" class="showcase-block">
+          <div class="section-head">
+            <h2>✨ Featured Laptops</h2>
+            <span class="section-sub">Hand-picked performance &amp; value</span>
+          </div>
+          <div id="showcaseFeaturedGrid" class="product-grid"></div>
+        </div>
+
+        <!-- Latest Arrivals -->
+        <div id="showcaseLatestSection" class="showcase-block">
+          <div class="section-head">
+            <h2>🆕 Latest Arrivals</h2>
+            <span class="section-sub">Newest additions to MAX COMPUTER</span>
+          </div>
+          <div id="showcaseLatestGrid" class="product-grid"></div>
+        </div>
+
+        <!-- Best-Selling Laptops -->
+        <div id="showcaseBestSection" class="showcase-block">
+          <div class="section-head">
+            <h2>🔥 Best-Selling Laptops</h2>
+            <span class="section-sub">Computed from store sales volume</span>
+          </div>
+          <div id="showcaseBestGrid" class="product-grid"></div>
+        </div>
+
+        <!-- Visit Our Physical Store -->
+        <section class="store-visit-card" aria-labelledby="visitStoreHeading">
+          <div class="store-visit-info">
+            <span class="store-tag">SHOWROOM &amp; SERVICE DESK</span>
+            <h2 id="visitStoreHeading">Visit Our Physical Store</h2>
+            <p class="store-lead">Inspect laptops hands-on, compare displays side-by-side, and get expert configuration
+              advice from our engineers.</p>
+            <div class="store-details-list">
+              <div class="store-detail-item">
+                <strong>📍 Store Address:</strong>
+                <span id="publicStoreAddress">Raj Mohammed Complex, 1st Floor, Shop 303, Shree Nagar, Nanded</span>
+              </div>
+              <div class="store-detail-item">
+                <strong>🕒 Opening Hours:</strong>
+                <span id="publicStoreHours">Mon – Sat: 10:00 AM – 8:30 PM | Sun: 11:00 AM – 6:00 PM</span>
+              </div>
+              <div class="store-detail-item">
+                <strong>📞 Direct Helpline:</strong>
+                <a href="tel:+919595933909">+91 9595933909</a> &nbsp;|&nbsp;
+                <a href="tel:+918329606757">+91 8329606757</a>
+              </div>
+              <div class="store-detail-item">
+                <strong>🧭 Coordinates:</strong>
+                <span>19°10'42.4"N 77°18'16.6"E</span>
+              </div>
+            </div>
+            <div class="store-cta-row">
+              <a href="tel:+919595933909" class="btn btn-glow">📞 Call 9595933909</a>
+              <a href="tel:+918329606757" class="btn btn-outline-dark">📞 Call 8329606757</a>
+              <a id="storeMapExternalLink" href="https://www.google.com/maps/search/?api=1&query=19.178444,77.304611"
+                target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark">🗺️ Open in Google Maps</a>
+            </div>
+          </div>
+
+          <div class="store-map-embed-wrap" aria-label="MAX COMPUTER Google Maps location">
+            <iframe id="storeGoogleMapFrame" class="store-map-iframe"
+              title="MAX COMPUTER – Raj Mohammed Complex, 1st Floor, Shop 303, Shree Nagar, Nanded"
+              src="https://maps.google.com/maps?q=19.178444,77.304611&z=17&output=embed" loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade" allowfullscreen>
+            </iframe>
+            <div class="store-map-caption">
+              <strong>📍 MAX COMPUTER</strong> — <span id="mapPlaceholderAddress">Raj Mohammed Complex, 1st Floor, Shop
+                303, Shree Nagar, Nanded</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="site-footer">
+          <div class="footer-grid">
+            <div>
+              <span class="brand-logo-img-wrap" style="margin-bottom:0.6rem;">
+                <img src="logo.png?v=20261209c" alt="MAX COMPUTER" class="brand-logo-img" />
+              </span>
+              <p>Premium Laptops, Gaming Rigs, Workstations &amp; Certified Pre-Owned Machines across India.</p>
+            </div>
+            <div>
+              <h4>Quick Links</h4>
+              <ul class="footer-links">
+                <li><a href="#catalogExplorer">Browse Laptops</a></li>
+                <li><a href="#showcaseFeaturedSection">Featured Models</a></li>
+                <li><a href="#showcaseLatestSection">Latest Arrivals</a></li>
+                <li><a href="#visitStoreHeading">Store Location</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Contact &amp; Support</h4>
+              <p>Phone 1: <a href="tel:+919595933909">+91 9595933909</a></p>
+              <p>Phone 2: <a href="tel:+918329606757">+91 8329606757</a></p>
+              <p>WhatsApp: <a href="https://wa.me/919595933909" target="_blank" rel="noopener noreferrer">Chat on
+                  WhatsApp</a></p>
+            </div>
+          </div>
+          <div class="footer-bottom">
+            <span>&copy; <span id="footerYear">2026</span> MAX COMPUTER. All rights reserved.</span>
+            <span>All prices in INR (₹) • Contact: +91 9595933909 / +91 8329606757</span>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ==================== 2. ADMIN DASHBOARD ==================== -->
+      <section id="view-dashboard" class="view-section" hidden>
+        <div class="page-header">
+          <div>
+            <h1>Business Dashboard</h1>
+            <p class="page-subtitle">Real-time inventory, revenue, COGS gross profit, net profit &amp; analytics</p>
+          </div>
+          <div class="page-actions">
+            <button id="openExpenseModalBtn" type="button" class="btn btn-outline-dark">+ Add Manual Expense</button>
+            <button id="openSettingsModalBtn" type="button" class="btn btn-glow">⚙️ Store &amp; PIN Settings</button>
+          </div>
+        </div>
+
+        <!-- Low Stock Alert Banner -->
+        <div id="dashboardLowStockBanner" class="alert-banner alert-warning" hidden></div>
+
+        <!-- KPI Grid -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Laptop Products</span>
+            <strong class="kpi-value" id="kpiProducts">0/25</strong>
+            <span class="kpi-foot" id="kpiProductsSub">Unique catalog slots</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Stock Quantity</span>
+            <strong class="kpi-value" id="kpiStockUnits">0</strong>
+            <span class="kpi-foot">Units in stock across models</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Purchases</span>
+            <strong class="kpi-value" id="kpiPurchases">₹0</strong>
+            <span class="kpi-foot" id="kpiPurchasesCount">0 purchase bills</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Sales</span>
+            <strong class="kpi-value" id="kpiSales">₹0</strong>
+            <span class="kpi-foot" id="kpiSalesCount">0 sales invoices</span>
+          </div>
+          <div class="kpi-card kpi-accent-blue">
+            <span class="kpi-label">Total Revenue (Received)</span>
+            <strong class="kpi-value" id="kpiRevenue">₹0</strong>
+            <span class="kpi-foot" id="kpiPendingReceivables">Pending receivables: ₹0</span>
+          </div>
+          <div class="kpi-card kpi-accent-magenta">
+            <span class="kpi-label">Total Expenses</span>
+            <strong class="kpi-value" id="kpiExpenses">₹0</strong>
+            <span class="kpi-foot" id="kpiExpensesSub">Purchases + ₹0 manual</span>
+          </div>
+          <div class="kpi-card kpi-accent-purple">
+            <span class="kpi-label">Gross Profit (Sales − COGS)</span>
+            <strong class="kpi-value" id="kpiGrossProfit">₹0</strong>
+            <span class="kpi-foot">Using each product's purchase price</span>
+          </div>
+          <div class="kpi-card kpi-accent-cyan">
+            <span class="kpi-label">Net Estimated Profit (Revenue − Expenses)</span>
+            <strong class="kpi-value" id="kpiNetProfit">₹0</strong>
+            <span class="kpi-foot">Cash-flow basis (received − expenses)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Today's Sales</span>
+            <strong class="kpi-value" id="kpiTodaySales">₹0</strong>
+            <span class="kpi-foot" id="kpiTodaySalesDate">Today</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Monthly Sales</span>
+            <strong class="kpi-value" id="kpiMonthSales">₹0</strong>
+            <span class="kpi-foot" id="kpiMonthSalesLabel">Current month</span>
+          </div>
+        </div>
+
+        <!-- Low Stock List + Manual Expenses Summary -->
+        <div class="dashboard-split-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>⚠️ Low-Stock Products (≤ <span id="dashThresholdVal">3</span> units)</h3>
+              <button class="btn btn-ghost btn-sm" data-goto="stock" type="button">Manage Stock →</button>
+            </div>
+            <div id="dashLowStockList" class="compact-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>💸 Recent Manual Expenses</h3>
+              <button id="dashAddExpenseInlineBtn" class="btn btn-ghost btn-sm" type="button">+ Add Expense</button>
+            </div>
+            <div id="dashManualExpensesList" class="compact-list"></div>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Monthly Sales vs Purchases</h3>
+            </div>
+            <div class="chart-wrap"><canvas id="chartSalesVsPurchases"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Revenue vs Expenses vs Profit</h3>
+            </div>
+            <div class="chart-wrap"><canvas id="chartRevExpProfit"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Stock by Brand (Units)</h3>
+            </div>
+            <div class="chart-wrap"><canvas id="chartStockByBrand"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header">
+              <h3>Top Selling Models</h3>
+            </div>
+            <div class="chart-wrap"><canvas id="chartTopModels"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Recent Transactions (Purchases &amp; Sales)</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Reference / Invoice</th>
+                  <th>Party</th>
+                  <th>Summary</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="dashRecentTxBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. PRODUCTS MANAGEMENT ==================== -->
+      <section id="view-products" class="view-section" hidden>
+        <div class="page-header">
+          <div>
+            <h1>Laptop Product Management</h1>
+            <p class="page-subtitle">Manage unique laptop listings, photos, videos &amp; pricing (Hard limit: 25 unique
+              products)</p>
+          </div>
+          <div class="page-actions">
+            <button id="addProductBtn" type="button" class="btn btn-glow">+ Add Product</button>
+          </div>
+        </div>
+
+        <!-- Product Capacity Meter -->
+        <div class="card capacity-card">
+          <div class="capacity-header">
+            <div>
+              <strong>Product Catalog Capacity: <span id="productCountDisplay">0/25</span></strong>
+              <span class="muted-text"> • Counts unique laptop models/configurations, not Units in stock.</span>
+            </div>
+            <span id="productLimitWarning" class="limit-warning-badge" hidden>Maximum limit of 25 laptop products
+              reached.</span>
+          </div>
+          <div class="progress-track progress-lg">
+            <div id="productCountBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Search Products -->
+        <div class="card toolbar-card">
+          <input id="adminProductSearch" type="search" class="form-control"
+            placeholder="Filter products by brand, model, processor, condition..." aria-label="Search admin products" />
+        </div>
+
+        <!-- Products Table -->
+        <div class="card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Photo</th>
+                  <th>Brand &amp; Model</th>
+                  <th>Key Specs</th>
+                  <th>Condition</th>
+                  <th>Purchase Price</th>
+                  <th>Selling Price</th>
+                  <th>Units in stock</th>
+                  <th>Featured</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminProductsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. PURCHASES MANAGEMENT ==================== -->
+      <section id="view-purchases" class="view-section" hidden>
+        <div class="page-header">
+          <div>
+            <h1>Purchase Management</h1>
+            <p class="page-subtitle">Record stock-in purchases from suppliers with atomic inventory updates</p>
+          </div>
+          <div class="page-actions">
+            <button id="openAddPurchaseBtn" type="button" class="btn btn-glow">+ Add Laptop Purchase</button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card toolbar-card toolbar-grid">
+          <input id="purchaseSearch" type="search" class="form-control"
+            placeholder="Search invoice #, model, supplier..." />
+          <select id="purchaseSupplierFilter" class="form-control">
+            <option value="">All Suppliers</option>
+          </select>
+          <select id="purchaseStatusFilter" class="form-control">
+            <option value="">All Statuses</option>
+            <option value="Paid">Paid</option>
+            <option value="Partial">Partial</option>
+            <option value="Pending">Pending</option>
+          </select>
+          <input id="purchaseDateFrom" type="date" class="form-control" aria-label="Purchase from date" />
+          <input id="purchaseDateTo" type="date" class="form-control" aria-label="Purchase to date" />
+        </div>
+
+        <div class="card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Purchase Invoice #</th>
+                  <th>Supplier</th>
+                  <th>Laptop Model</th>
+                  <th>Qty</th>
+                  <th>Unit Cost</th>
+                  <th>Total</th>
+                  <th>Paid / Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="purchasesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 5. STOCK MANAGEMENT ==================== -->
+      <section id="view-stock" class="view-section" hidden>
+        <div class="page-header">
+          <div>
+            <h1>Stock Management</h1>
+            <p class="page-subtitle">Live inventory valuation, stock-in/out ledger, adjustments &amp; per-product
+              history</p>
+          </div>
+          <div class="page-actions">
+            <button id="openStockAdjustBtn" type="button" class="btn btn-glow">± Manual Stock Adjustment</button>
+          </div>
+        </div>
+
+        <div id="stockAlertBanner" class="alert-banner alert-warning" hidden></div>
+
+        <div class="kpi-grid kpi-grid-3">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Units in Stock</span>
+            <strong class="kpi-value" id="stockTotalUnits">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Inventory Value (At Cost)</span>
+            <strong class="kpi-value" id="stockCostValue">₹0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Inventory Value (At Selling Price)</span>
+            <strong class="kpi-value" id="stockSellValue">₹0</strong>
+          </div>
+        </div>
+
+        <!-- Product-wise Inventory -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Product-Wise Available Stock</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Brand</th>
+                  <th>Model</th>
+                  <th>Units in stock</th>
+                  <th>Status</th>
+                  <th>Value (Cost)</th>
+                  <th>Value (Selling)</th>
+                  <th>History</th>
+                </tr>
+              </thead>
+              <tbody id="stockInventoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Stock Movements Ledger -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Stock-In &amp; Stock-Out Ledger</h3>
+            <select id="stockMovementTypeFilter" class="form-control form-control-sm" style="width:auto">
+              <option value="">All Movements</option>
+              <option value="in">Stock In</option>
+              <option value="out">Stock Out</option>
+            </select>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Direction</th>
+                  <th>Product</th>
+                  <th>Qty Change</th>
+                  <th>Reason / Ref</th>
+                </tr>
+              </thead>
+              <tbody id="stockMovementsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. SALES MANAGEMENT (POS / CART) ==================== -->
+      <section id="view-sales" class="view-section" hidden>
+        <div class="page-header">
+          <div>
+            <h1>New Sale &amp; Billing POS</h1>
+            <p class="page-subtitle">Add one or multiple laptops to an invoice, validate live stock, and generate
+              sequential MC invoices</p>
+          </div>
+        </div>
+
+        <div class="sales-layout">
+          <!-- Left: Add Items & Cart -->
+          <div class="card">
+            <div class="card-header">
+              <h3>1. Select Available Laptops (Stock &gt; 0)</h3>
+            </div>
+            <form id="addToCartForm" class="cart-add-grid" novalidate>
+              <div class="form-group">
+                <label for="saleProductSelect">Laptop Model *</label>
+                <select id="saleProductSelect" class="form-control" required>
+                  <option value="">Select available laptop...</option>
+                </select>
+                <small id="saleStockHint" class="field-hint"></small>
+              </div>
+              <div class="form-group">
+                <label for="saleItemQty">Quantity *</label>
+                <input id="saleItemQty" type="number" min="1" value="1" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label for="saleItemPrice">Selling Price (₹) *</label>
+                <input id="saleItemPrice" type="number" min="0" step="1" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label for="saleItemHsn">HSN Code</label>
+                <input id="saleItemHsn" type="text" class="form-control" value="8471" placeholder="8471" />
+              </div>
+              <div class="form-group">
+                <label for="saleItemSerial">Serial / Service Tag (Optional)</label>
+                <input id="saleItemSerial" type="text" class="form-control" placeholder="e.g. SN-88412A" />
+              </div>
+              <div class="form-group form-align-end">
+                <button type="submit" class="btn btn-outline-dark full-width">+ Add to Invoice</button>
+              </div>
+            </form>
+            <div id="saleCartError" class="inline-error" hidden></div>
+
+            <div class="table-responsive" style="margin-top: 1rem;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Laptop</th>
+                    <th>HSN Code</th>
+                    <th>Serial #</th>
+                    <th>Qty</th>
+                    <th>Unit Price</th>
+                    <th>Line Total</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="saleCartBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right: Customer & Payment -->
+          <div class="card">
+            <div class="card-header">
+              <h3>2. Customer &amp; Payment Details</h3>
+            </div>
+            <form id="completeSaleForm" novalidate>
+              <div class="form-group">
+                <label for="saleExistingCustomer">Quick Fill Existing Customer</label>
+                <select id="saleExistingCustomer" class="form-control">
+                  <option value="">-- New / Enter Manually --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="saleCustomerName">Customer Name *</label>
+                <input id="saleCustomerName" type="text" class="form-control" placeholder="Full Name" required />
+                <div class="inline-error" data-err-for="saleCustomerName"></div>
+              </div>
+              <div class="form-group">
+                <label for="saleCustomerPhone">Mobile Number (10-digit Indian) *</label>
+                <input id="saleCustomerPhone" type="tel" maxlength="10" class="form-control"
+                  placeholder="e.g. 9876543210" required />
+                <div class="inline-error" data-err-for="saleCustomerPhone"></div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="saleDate">Sale Date *</label>
+                  <input id="saleDate" type="date" class="form-control" required />
+                </div>
+                <div class="form-group">
+                  <label for="saleCustomBillNo">Bill / Invoice No. (Optional)</label>
+                  <input id="saleCustomBillNo" type="text" class="form-control" placeholder="Auto: MC-2026-XXXX" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="salePaymentMethod">Payment Method *</label>
+                <select id="salePaymentMethod" class="form-control">
+                  <option value="UPI">UPI</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Card">Card</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                </select>
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="salePaymentStatus">Payment Status *</label>
+                  <select id="salePaymentStatus" class="form-control">
+                    <option value="Paid">Paid</option>
+                    <option value="Partial">Partial</option>
+                    <option value="Pending">Pending</option>
+                  </select>
+                </div>
+                <div class="form-group" id="saleAmountReceivedWrap" hidden>
+                  <label for="saleAmountReceived">Amount Received (₹) *</label>
+                  <input id="saleAmountReceived" type="number" min="0" step="1" class="form-control" value="0" />
+                </div>
+              </div>
+
+              <div class="sale-summary-box">
+                <div class="summary-line"><span>Items in Cart</span><strong id="saleCartItemCount">0</strong></div>
+                <div class="summary-line"><span>Total Units</span><strong id="saleCartUnitCount">0</strong></div>
+                <div class="summary-line summary-grand"><span>Grand Total</span><strong id="saleGrandTotal">₹0</strong>
+                </div>
+              </div>
+
+              <button id="completeSaleBtn" type="submit" class="btn btn-glow full-width btn-lg">
+                Complete Sale &amp; Generate Invoice
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 7. BILLING / INVOICES ==================== -->
+      <section id="view-invoices" class="view-section" hidden>
+        <div class="page-header">
+          <div>
+            <h1>Billing &amp; Invoices</h1>
+            <p class="page-subtitle">Search, print, download A4 PDF, or share invoices via WhatsApp</p>
+          </div>
+        </div>
+
+        <div class="card toolbar-card toolbar-grid">
+          <input id="invoiceSearch" type="search" class="form-control"
+            placeholder="Search bill #, customer, mobile, laptop, HSN, dd/mm/yyyy..." />
+          <select id="invoiceStatusFilter" class="form-control">
+            <option value="">All Payment Statuses</option>
+            <option value="Paid">Paid</option>
+            <option value="Partial">Partial</option>
+            <option value="Pending">Pending</option>
+          </select>
+          <select id="invoiceMethodFilter" class="form-control">
+            <option value="">All Payment Methods</option>
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Card">Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Bill / Invoice #</th>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Laptops</th>
+                  <th>HSN Code</th>
+                  <th>Grand Total</th>
+                  <th>Paid / Balance</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="invoicesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 8. CUSTOMERS ==================== -->
+      <section id="view-customers" class="view-section" hidden>
+        <div class="page-header">
+          <div>
+            <h1>Customers</h1>
+            <p class="page-subtitle">Customer profiles auto-created from sales with complete invoice history</p>
+          </div>
+        </div>
+
+        <div class="card toolbar-card">
+          <input id="customerSearch" type="search" class="form-control"
+            placeholder="Search customer by name or mobile..." />
+        </div>
+
+        <div class="card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Mobile Number</th>
+                  <th>Orders</th>
+                  <th>Total Purchases</th>
+                  <th>Last Purchase</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 9. SUPPLIERS ==================== -->
+      <section id="view-suppliers" class="view-section" hidden>
+        <div class="page-header">
+          <div>
+            <h1>Suppliers &amp; Payables</h1>
+            <p class="page-subtitle">Supplier directory, purchase ledgers &amp; pending payment settlement</p>
+          </div>
+          <div class="page-actions">
+            <button id="addSupplierBtn" type="button" class="btn btn-glow">+ Add Supplier</button>
+          </div>
+        </div>
+
+        <div class="card toolbar-card">
+          <input id="supplierSearch" type="search" class="form-control"
+            placeholder="Search supplier name, phone or address..." />
+        </div>
+
+        <div class="card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Supplier</th>
+                  <th>Phone</th>
+                  <th>Address</th>
+                  <th>Total Purchased</th>
+                  <th>Paid</th>
+                  <th>Pending Balance</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="suppliersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 10. BACKUP & STORAGE ==================== -->
+      <section id="view-storage" class="view-section" hidden>
+        <div class="page-header">
+          <div>
+            <h1>Backup &amp; Storage Management</h1>
+            <p class="page-subtitle">IndexedDB quota monitoring, persistent storage, JSON backup/restore &amp; store
+              settings</p>
+          </div>
+        </div>
+
+        <div id="backupReminderBanner" class="alert-banner alert-info">
+          <span>💡 <strong>Download Backup Reminder:</strong> Export a JSON backup regularly so your business records
+            and media stay safe across device changes or browser resets.</span>
+          <button id="quickBackupNowBtn" type="button" class="btn btn-sm btn-glow">Download Backup</button>
+        </div>
+
+        <div class="storage-grid">
+          <!-- Storage Meter -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Browser Storage Usage</h3>
+              <button id="refreshStorageEstimateBtn" type="button" class="btn btn-ghost btn-sm">↻ Refresh</button>
+            </div>
+            <div class="storage-meter-box">
+              <div class="capacity-row">
+                <span id="storageUsageText">Checking storage...</span>
+                <strong id="storagePercentText">0%</strong>
+              </div>
+              <div class="progress-track progress-lg">
+                <div id="storageProgressBar" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <p id="storagePersistStatus" class="muted-text" style="margin-top:0.75rem;"></p>
+              <button id="requestPersistBtn" type="button" class="btn btn-outline-dark btn-sm"
+                style="margin-top:0.5rem;">
+                Request Persistent Storage
+              </button>
+              <p class="storage-note">
+                ℹ️ <strong>Note:</strong> Browser storage limits depend on your device and browser. All business
+                records, compressed images, and videos are stored locally in IndexedDB (<code>maxComputerDB</code>).
+              </p>
+            </div>
+          </div>
+
+          <!-- JSON Backup & Restore -->
+          <div class="card">
+            <div class="card-header">
+              <h3>JSON Backup &amp; Restore</h3>
+            </div>
+            <div class="backup-actions-box">
+              <div class="backup-option">
+                <h4>Export Full Backup</h4>
+                <p class="muted-text">Download a validated JSON snapshot of products, purchases, sales, invoices,
+                  customers, suppliers, stock movements, and settings.</p>
+                <label class="checkbox-label">
+                  <input id="exportIncludeMedia" type="checkbox" checked />
+                  <span>Include uploaded photos &amp; videos (Base64 inside JSON)</span>
+                </label>
+                <button id="exportBackupBtn" type="button" class="btn btn-glow" style="margin-top:0.75rem;">
+                  ⬇️ Export JSON Backup
+                </button>
+              </div>
+              <hr class="divider" />
+              <div class="backup-option">
+                <h4>Restore From Backup</h4>
+                <p class="muted-text">Validates schema version &amp; enforces the 25-product hard limit. Requires
+                  confirmation before overwriting.</p>
+                <input id="importBackupFile" type="file" accept="application/json,.json" class="form-control" />
+                <div id="importReportBox" class="import-report" hidden></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Store & Demo Data Controls -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Store Preferences &amp; Demo Data</h3>
+            </div>
+            <div class="backup-actions-box">
+              <p class="muted-text">Configure your physical store address, opening hours, low-stock threshold, or change
+                your Admin PIN.</p>
+              <div class="btn-row">
+                <button id="storageOpenSettingsBtn" type="button" class="btn btn-outline-dark">⚙️ Edit Store &amp; PIN
+                  Settings</button>
+                <button id="clearDemoDataBtn" type="button" class="btn btn-danger-outline">🗑️ Clear Demo Data</button>
+                <button id="reseedDemoDataBtn" type="button" class="btn btn-ghost">✨ Load Full Dummy Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Product Detail Modal (Public Showcase) -->
+  <div id="productDetailModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle"
+    hidden>
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <h2 id="detailModalTitle">Laptop Details</h2>
+        <button type="button" class="modal-close" data-close-modal="productDetailModal"
+          aria-label="Close">&times;</button>
+      </div>
+      <div id="productDetailBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Admin PIN Login Modal -->
+  <div id="adminPinModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle" hidden>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="pinModalTitle">Admin Access</h2>
+        <button type="button" class="modal-close" data-close-modal="adminPinModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="adminPinForm" class="modal-body" novalidate>
+        <p class="muted-text">Enter your Admin PIN to access Dashboard, Products, Purchases, Stock, Sales, Invoices, and
+          Backups.</p>
+        <div class="form-group">
+          <label for="adminPinInput">Admin PIN</label>
+          <input id="adminPinInput" type="password" inputmode="numeric" class="form-control"
+            placeholder="Enter PIN (default: 1234)" required />
+          <div id="adminPinError" class="inline-error"></div>
+        </div>
+        <p class="pin-hint">Default PIN on first setup: <code>1234</code> (changeable in Settings).</p>
+        <button type="submit" class="btn btn-glow full-width">Unlock Admin Workspace</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Product Modal -->
+  <div id="productFormModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="productFormTitle"
+    hidden>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="productFormTitle">Add Laptop Product</h2>
+        <button type="button" class="modal-close" data-close-modal="productFormModal"
+          aria-label="Close">&times;</button>
+      </div>
+      <form id="productForm" class="modal-body" novalidate>
+        <input type="hidden" id="prodId" />
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="prodBrand">Brand *</label>
+            <input id="prodBrand" type="text" class="form-control" placeholder="e.g. ASUS, Lenovo, HP, Apple"
+              required />
+            <div class="inline-error" data-err-for="prodBrand"></div>
+          </div>
+          <div class="form-group">
+            <label for="prodModel">Model Name *</label>
+            <input id="prodModel" type="text" class="form-control" placeholder="e.g. ROG Strix G16" required />
+            <div class="inline-error" data-err-for="prodModel"></div>
+          </div>
+          <div class="form-group">
+            <label for="prodProcessor">Processor *</label>
+            <input id="prodProcessor" type="text" class="form-control" placeholder="e.g. Intel Core i7-13650HX"
+              required />
+            <div class="inline-error" data-err-for="prodProcessor"></div>
+          </div>
+          <div class="form-group">
+            <label for="prodRam">RAM *</label>
+            <input id="prodRam" type="text" class="form-control" placeholder="e.g. 16GB DDR5" required />
+            <div class="inline-error" data-err-for="prodRam"></div>
+          </div>
+          <div class="form-group">
+            <label for="prodStorage">SSD / HDD Storage *</label>
+            <input id="prodStorage" type="text" class="form-control" placeholder="e.g. 1TB NVMe SSD" required />
+            <div class="inline-error" data-err-for="prodStorage"></div>
+          </div>
+          <div class="form-group">
+            <label for="prodGraphics">Graphics Card *</label>
+            <input id="prodGraphics" type="text" class="form-control" placeholder="e.g. NVIDIA RTX 4060 8GB" required />
+          </div>
+          <div class="form-group">
+            <label for="prodDisplay">Display Size *</label>
+            <input id="prodDisplay" type="text" class="form-control" placeholder='e.g. 16" FHD+ 165Hz' required />
+          </div>
+          <div class="form-group">
+            <label for="prodOs">Operating System *</label>
+            <input id="prodOs" type="text" class="form-control" placeholder="e.g. Windows 11 Home" required />
+          </div>
+          <div class="form-group">
+            <label for="prodCondition">Condition *</label>
+            <select id="prodCondition" class="form-control">
+              <option value="New">New</option>
+              <option value="Used">Used</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prodWarranty">Warranty *</label>
+            <input id="prodWarranty" type="text" class="form-control" placeholder="e.g. 1 Year Brand Warranty"
+              required />
+          </div>
+          <div class="form-group">
+            <label for="prodHsnCode">HSN Code (For Billing)</label>
+            <input id="prodHsnCode" type="text" class="form-control" value="8471" placeholder="e.g. 8471" />
+          </div>
+          <div class="form-group">
+            <label for="prodPurchasePrice">Purchase Price (₹, Admin only) *</label>
+            <input id="prodPurchasePrice" type="number" min="0" step="1" class="form-control" required />
+            <div class="inline-error" data-err-for="prodPurchasePrice"></div>
+          </div>
+          <div class="form-group">
+            <label for="prodSellingPrice">Selling Price (₹) *</label>
+            <input id="prodSellingPrice" type="number" min="1" step="1" class="form-control" required />
+            <div class="inline-error" data-err-for="prodSellingPrice"></div>
+          </div>
+          <div class="form-group">
+            <label for="prodStock">Units in stock *</label>
+            <input id="prodStock" type="number" min="0" step="1" class="form-control" value="1" required />
+            <div class="inline-error" data-err-for="prodStock"></div>
+          </div>
+          <div class="form-group form-align-end">
+            <label class="checkbox-label">
+              <input id="prodFeatured" type="checkbox" />
+              <span>Mark as Featured Laptop on Home Showcase</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="prodDescription">Description</label>
+          <textarea id="prodDescription" rows="3" class="form-control"
+            placeholder="Highlight ports, thermals, battery, accessories included..."></textarea>
+        </div>
+
+        <!-- Media Upload Controls -->
+        <div class="media-upload-panel">
+          <div class="media-upload-buttons">
+            <div>
+              <input id="prodImageInput" type="file" accept="image/*" multiple hidden />
+              <button id="uploadImageBtn" type="button" class="btn btn-outline-dark btn-sm">📷 Upload Image</button>
+              <small class="muted-text">Auto-compressed to max 1600px</small>
+            </div>
+            <div>
+              <input id="prodVideoInput" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" multiple
+                hidden />
+              <button id="uploadVideoBtn" type="button" class="btn btn-outline-dark btn-sm">🎬 Upload Video</button>
+              <small class="muted-text">MP4/WebM up to 50 MB each</small>
+            </div>
+          </div>
+          <div id="prodMediaError" class="inline-error" hidden></div>
+          <div id="prodMediaPreview" class="media-preview-grid"></div>
+        </div>
+
+        <div id="productFormGlobalError" class="inline-error" hidden></div>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="productFormModal">Cancel</button>
+          <button type="submit" class="btn btn-glow">Save Laptop Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Purchase Form Modal -->
+  <div id="purchaseFormModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="purchaseFormTitle"
+    hidden>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="purchaseFormTitle">Add Laptop Purchase</h2>
+        <button type="button" class="modal-close" data-close-modal="purchaseFormModal"
+          aria-label="Close">&times;</button>
+      </div>
+      <form id="purchaseForm" class="modal-body" novalidate>
+        <input type="hidden" id="purId" />
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="purSupplierSelect">Select Existing Supplier</label>
+            <select id="purSupplierSelect" class="form-control">
+              <option value="">-- Create New Supplier --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="purSupplierName">Supplier Name *</label>
+            <input id="purSupplierName" type="text" class="form-control" placeholder="Distributor / Vendor Name"
+              required />
+            <div class="inline-error" data-err-for="purSupplierName"></div>
+          </div>
+          <div class="form-group">
+            <label for="purSupplierContact">Supplier Contact *</label>
+            <input id="purSupplierContact" type="tel" class="form-control" placeholder="Phone number" required />
+            <div class="inline-error" data-err-for="purSupplierContact"></div>
+          </div>
+          <div class="form-group">
+            <label for="purDate">Purchase Date *</label>
+            <input id="purDate" type="date" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="purProductSelect">Laptop Model *</label>
+            <select id="purProductSelect" class="form-control" required></select>
+            <div class="inline-error" data-err-for="purProductSelect"></div>
+          </div>
+          <div class="form-group">
+            <label for="purInvoiceNumber">Purchase Invoice Number *</label>
+            <input id="purInvoiceNumber" type="text" class="form-control" placeholder="e.g. SUP-2026-101" required />
+            <div class="inline-error" data-err-for="purInvoiceNumber"></div>
+          </div>
+          <div class="form-group">
+            <label for="purQty">Quantity (Units) *</label>
+            <input id="purQty" type="number" min="1" step="1" class="form-control" value="1" required />
+            <div class="inline-error" data-err-for="purQty"></div>
+          </div>
+          <div class="form-group">
+            <label for="purUnitPrice">Purchase Price Per Unit (₹) *</label>
+            <input id="purUnitPrice" type="number" min="0" step="1" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="purTotalAmount">Total Purchase Amount (₹)</label>
+            <input id="purTotalAmount" type="text" class="form-control" readonly />
+          </div>
+          <div class="form-group">
+            <label for="purPaymentMethod">Payment Method</label>
+            <select id="purPaymentMethod" class="form-control">
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="purPaymentStatus">Payment Status</label>
+            <select id="purPaymentStatus" class="form-control">
+              <option value="Paid">Paid</option>
+              <option value="Partial">Partial</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+          <div class="form-group" id="purAmountPaidWrap" hidden>
+            <label for="purAmountPaid">Amount Paid (₹) *</label>
+            <input id="purAmountPaid" type="number" min="0" step="1" class="form-control" value="0" />
+          </div>
+        </div>
+        <label class="checkbox-label" style="margin-top:0.5rem;">
+          <input id="purUpdateProductPrice" type="checkbox" checked />
+          <span>Update this laptop's default purchase price in catalog</span>
+        </label>
+        <div id="purchaseFormError" class="inline-error" hidden></div>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="purchaseFormModal">Cancel</button>
+          <button type="submit" class="btn btn-glow">Save Purchase &amp; Update Stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Manual Stock Adjustment Modal -->
+  <div id="stockAdjustModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="stockAdjustTitle"
+    hidden>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <h2 id="stockAdjustTitle">Manual Stock Adjustment</h2>
+        <button type="button" class="modal-close" data-close-modal="stockAdjustModal"
+          aria-label="Close">&times;</button>
+      </div>
+      <form id="stockAdjustForm" class="modal-body" novalidate>
+        <div class="form-group">
+          <label for="adjProductSelect">Laptop Product *</label>
+          <select id="adjProductSelect" class="form-control" required></select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="adjDirection">Adjustment Type *</label>
+            <select id="adjDirection" class="form-control">
+              <option value="in">Add Stock (+)</option>
+              <option value="out">Reduce Stock (−)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="adjQty">Quantity *</label>
+            <input id="adjQty" type="number" min="1" step="1" value="1" class="form-control" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="adjReason">Reason *</label>
+            <select id="adjReason" class="form-control">
+              <option value="Correction">Inventory Correction</option>
+              <option value="Return">Customer / Vendor Return</option>
+              <option value="Damage">Damaged / Defective</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="adjDate">Date *</label>
+            <input id="adjDate" type="date" class="form-control" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="adjNote">Notes</label>
+          <input id="adjNote" type="text" class="form-control" placeholder="Optional reference note" />
+        </div>
+        <div id="adjError" class="inline-error" hidden></div>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="stockAdjustModal">Cancel</button>
+          <button type="submit" class="btn btn-glow">Apply Adjustment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Invoice Preview / Print / PDF Modal -->
+  <div id="invoiceModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle"
+    hidden>
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header no-print">
+        <h2 id="invoiceModalTitle">Bill / Invoice</h2>
+        <div class="invoice-modal-toolbar">
+          <button id="printInvoiceBtn" type="button" class="btn btn-outline-dark btn-sm">🖨️ Print Invoice</button>
+          <button id="downloadInvoicePdfBtn" type="button" class="btn btn-glow btn-sm">📄 Download as PDF</button>
+          <button id="shareInvoiceWaBtn" type="button" class="btn btn-whatsapp btn-sm">💬 Share on WhatsApp</button>
+          <button type="button" class="modal-close" data-close-modal="invoiceModal" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="invoicePrintArea" class="invoice-sheet"></div>
+        <p class="muted-text no-print" style="margin-top:0.75rem; font-size:0.82rem;">
+          ℹ️ Note: Standard <code>wa.me</code> WhatsApp links prefill text details (invoice number, total &amp; shop
+          name) and cannot attach PDFs automatically; on supported browsers/devices, Web Share API lets you share the
+          PDF file directly.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Details / History Modal (Product History, Customer, Supplier, Purchase Detail) -->
+  <div id="infoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle" hidden>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="infoModalTitle">Details</h2>
+        <button type="button" class="modal-close" data-close-modal="infoModal" aria-label="Close">&times;</button>
+      </div>
+      <div id="infoModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Supplier Add/Edit & Payment Modal -->
+  <div id="supplierModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="supplierModalTitle"
+    hidden>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <h2 id="supplierModalTitle">Add Supplier</h2>
+        <button type="button" class="modal-close" data-close-modal="supplierModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="supplierForm" class="modal-body" novalidate>
+        <input type="hidden" id="supId" />
+        <div class="form-group">
+          <label for="supName">Supplier Name *</label>
+          <input id="supName" type="text" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label for="supPhone">Phone Number *</label>
+          <input id="supPhone" type="tel" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label for="supAddress">Address</label>
+          <textarea id="supAddress" rows="2" class="form-control"></textarea>
+        </div>
+        <div id="supplierFormError" class="inline-error" hidden></div>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="supplierModal">Cancel</button>
+          <button type="submit" class="btn btn-glow">Save Supplier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Record Supplier Payment Modal -->
+  <div id="supplierPayModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="supplierPayTitle"
+    hidden>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <h2 id="supplierPayTitle">Record Supplier Payment</h2>
+        <button type="button" class="modal-close" data-close-modal="supplierPayModal"
+          aria-label="Close">&times;</button>
+      </div>
+      <form id="supplierPayForm" class="modal-body" novalidate>
+        <input type="hidden" id="spSupplierId" />
+        <div class="form-group">
+          <label for="spPurchaseSelect">Pending Purchase Invoice *</label>
+          <select id="spPurchaseSelect" class="form-control" required></select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="spAmount">Payment Amount (₹) *</label>
+            <input id="spAmount" type="number" min="1" step="1" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="spDate">Payment Date *</label>
+            <input id="spDate" type="date" class="form-control" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="spMethod">Payment Method</label>
+          <select id="spMethod" class="form-control">
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="UPI">UPI</option>
+            <option value="Cash">Cash</option>
+            <option value="Card">Card</option>
+          </select>
+        </div>
+        <div id="spError" class="inline-error" hidden></div>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="supplierPayModal">Cancel</button>
+          <button type="submit" class="btn btn-glow">Record Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Manual Expense Modal -->
+  <div id="expenseModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle"
+    hidden>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="expenseModalTitle">Add Manual Expense</h2>
+        <button type="button" class="modal-close" data-close-modal="expenseModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="expenseForm" class="modal-body" novalidate>
+        <div class="form-group">
+          <label for="expCategory">Expense Category *</label>
+          <input id="expCategory" type="text" class="form-control" placeholder="e.g. Shop Rent, Transport, Electricity"
+            required />
+        </div>
+        <div class="form-group">
+          <label for="expAmount">Amount (₹) *</label>
+          <input id="expAmount" type="number" min="1" step="1" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label for="expDate">Date *</label>
+          <input id="expDate" type="date" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label for="expNote">Note</label>
+          <input id="expNote" type="text" class="form-control" placeholder="Optional details" />
+        </div>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="expenseModal">Cancel</button>
+          <button type="submit" class="btn btn-glow">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal (Store Address, Hours, Low-Stock Threshold, Admin PIN) -->
+  <div id="settingsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle"
+    hidden>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">Store &amp; Admin Settings</h2>
+        <button type="button" class="modal-close" data-close-modal="settingsModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="settingsForm" class="modal-body" novalidate>
+        <div class="form-group">
+          <label for="setStoreAddress">Physical Store Address *</label>
+          <textarea id="setStoreAddress" rows="2" class="form-control" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="setStoreHours">Opening Hours *</label>
+          <input id="setStoreHours" type="text" class="form-control" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="setLowStockThreshold">Low-Stock Threshold (Units)</label>
+            <input id="setLowStockThreshold" type="number" min="1" max="50" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="setNewPin">Change Admin PIN (Leave blank to keep)</label>
+            <input id="setNewPin" type="password" inputmode="numeric" class="form-control"
+              placeholder="New 4–8 digit PIN" />
+          </div>
+        </div>
+        <div id="settingsError" class="inline-error" hidden></div>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="settingsModal">Cancel</button>
+          <button type="submit" class="btn btn-glow">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Dialog Modal -->
+  <div id="confirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle"
+    hidden>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle">Confirm Action</h2>
+        <button type="button" class="modal-close" data-close-modal="confirmModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage"></p>
+        <div class="modal-footer-actions">
+          <button id="confirmCancelBtn" type="button" class="btn btn-ghost">Cancel</button>
+          <button id="confirmOkBtn" type="button" class="btn btn-danger">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Edit Modal -->
+  <div id="customerEditModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="customerEditTitle"
+    hidden>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="customerEditTitle">Edit Customer</h2>
+        <button type="button" class="modal-close" data-close-modal="customerEditModal"
+          aria-label="Close">&times;</button>
+      </div>
+      <form id="customerEditForm" class="modal-body" novalidate>
+        <input type="hidden" id="editCustId" />
+        <div class="form-group">
+          <label for="editCustName">Customer Name *</label>
+          <input id="editCustName" type="text" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label for="editCustPhone">Mobile Number (10-digit Indian) *</label>
+          <input id="editCustPhone" type="tel" maxlength="10" class="form-control" required />
+        </div>
+        <div id="editCustError" class="inline-error" hidden></div>
+        <div class="modal-footer-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="customerEditModal">Cancel</button>
+          <button type="submit" class="btn btn-glow">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+</body>
+
+</html>

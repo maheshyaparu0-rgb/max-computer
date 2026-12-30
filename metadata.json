@@ -1,0 +1,8 @@
+{
+  "name": "MAX COMPUTER",
+  "description": "Premium laptop showcase, inventory, purchasing, sales POS, invoicing, and business management dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
