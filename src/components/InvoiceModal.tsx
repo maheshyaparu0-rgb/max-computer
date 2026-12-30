@@ -10,8 +10,11 @@ import {
   STORE_PHONE,
   STORE_PHONE_ALT,
   amountToIndianWords,
+  buildInvoiceWhatsAppMessage,
+  buildInvoiceWhatsAppUrl,
   formatDateDDMMYYYY,
   formatINR,
+  openExternalLink,
 } from '../lib/format';
 import { Modal, btnPrimaryCls, btnSecondaryCls } from './ui';
 
@@ -636,7 +639,8 @@ export const InvoiceModal: React.FC<Props> = ({ invoice, fallbackAddress, onClos
   };
 
   const handleWhatsAppShare = async () => {
-    const msg = `Thank you for shopping at MAX COMPUTER! Invoice #${invoice.invoiceNumber} dated ${formatDateDDMMYYYY(invoice.invoiceDate)} for ${formatINR(invoice.grandTotal)} (incl. 9% SGST + 9% CGST, ${invoice.paymentStatus}). Contact: ${STORE_PHONE} / ${STORE_PHONE_ALT}`;
+    const msg = buildInvoiceWhatsAppMessage(invoice, fallbackAddress);
+    const waUrl = buildInvoiceWhatsAppUrl(invoice, fallbackAddress);
     setExporting(true);
     try {
       const pdf = await buildPdf();
@@ -651,21 +655,23 @@ export const InvoiceModal: React.FC<Props> = ({ invoice, fallbackAddress, onClos
       }
       // Desktop browsers cannot attach local PDFs directly to wa.me links, so download the real PDF and open WhatsApp chat.
       pdf.save(`${invoice.invoiceNumber}.pdf`);
-      onNotify(`PDF downloaded (${invoice.invoiceNumber}.pdf). Attach it in the opened WhatsApp chat.`, 'info');
+      onNotify(
+        waUrl
+          ? `PDF downloaded (${invoice.invoiceNumber}.pdf). Attach it in the opened WhatsApp chat.`
+          : `PDF downloaded (${invoice.invoiceNumber}.pdf). Enter a valid 10-digit mobile number to open WhatsApp.`,
+        waUrl ? 'info' : 'warning'
+      );
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       // Fall back to wa.me text link
     } finally {
       setExporting(false);
     }
-    const link = document.createElement('a');
-    link.href = `https://wa.me/91${invoice.customerPhone}?text=${encodeURIComponent(msg)}`;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    if (!waUrl) {
+      onNotify('Customer mobile number is missing or invalid for WhatsApp.', 'warning');
+      return;
+    }
+    openExternalLink(waUrl);
   };
 
   return (

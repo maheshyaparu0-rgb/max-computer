@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import type { AppDataSnapshot, CartLine, PaymentMethod, PaymentStatus } from '../../types';
-import { formatINR, todayISO } from '../../lib/format';
+import { CheckCircle2, MessageCircle, Plus, Trash2, X } from 'lucide-react';
+import type { AppDataSnapshot, CartLine, Invoice, PaymentMethod, PaymentStatus } from '../../types';
+import { buildInvoiceWhatsAppUrl, formatINR, todayISO } from '../../lib/format';
 import { createSale } from '../../lib/db';
 import {
   btnPrimaryCls,
@@ -16,7 +16,7 @@ interface Props {
   data: AppDataSnapshot;
   onRefresh: () => Promise<void>;
   onNotify: (msg: string, type: 'success' | 'error' | 'warning' | 'info') => void;
-  onInvoiceCreated: (invoiceId: string) => void;
+  onInvoiceCreated: (invoiceId: string, autoWhatsApp?: boolean) => Promise<Invoice | null>;
   embedded?: boolean;
 }
 
@@ -39,6 +39,14 @@ export const SalesView: React.FC<Props> = ({ data, onRefresh, onNotify, onInvoic
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('UPI');
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('Paid');
   const [amountReceived, setAmountReceived] = useState('0');
+  const [autoWhatsApp, setAutoWhatsApp] = useState(true);
+  const [lastBillWa, setLastBillWa] = useState<{
+    invoiceNumber: string;
+    customerName: string;
+    customerPhone: string;
+    total: number;
+    url: string;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const selectedProduct = available.find((p) => p.id === selectedProductId);
@@ -105,8 +113,31 @@ export const SalesView: React.FC<Props> = ({ data, onRefresh, onNotify, onInvoic
       setPaymentStatus('Paid');
       setSaleDate(todayISO());
       await onRefresh();
-      onNotify('Sale completed and invoice generated.', 'success');
-      onInvoiceCreated(invoiceId);
+      const createdInvoice = await onInvoiceCreated(invoiceId, autoWhatsApp);
+      if (createdInvoice) {
+        const waUrl = buildInvoiceWhatsAppUrl(createdInvoice, data.settings.storeAddress);
+        if (waUrl) {
+          setLastBillWa({
+            invoiceNumber: createdInvoice.invoiceNumber,
+            customerName: createdInvoice.customerName,
+            customerPhone: createdInvoice.customerPhone,
+            total: createdInvoice.grandTotal,
+            url: waUrl,
+          });
+        } else {
+          setLastBillWa(null);
+        }
+        onNotify(
+          autoWhatsApp && waUrl
+            ? `Invoice ${createdInvoice.invoiceNumber} generated & opened in customer's WhatsApp.`
+            : autoWhatsApp && !waUrl
+              ? `Invoice ${createdInvoice.invoiceNumber} generated. Mobile number is invalid for WhatsApp.`
+              : `Invoice ${createdInvoice.invoiceNumber} generated.`,
+          autoWhatsApp && !waUrl ? 'warning' : 'success'
+        );
+      } else {
+        onNotify('Sale completed and invoice generated.', 'success');
+      }
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Checkout failed.', 'error');
     } finally {
@@ -126,6 +157,41 @@ export const SalesView: React.FC<Props> = ({ data, onRefresh, onNotify, onInvoic
           Enter customer details, add laptops with live stock validation, and complete payment to generate MC invoices.
         </p>
       </div>
+
+      {lastBillWa && (
+        <div className="animate-banner-in flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3">
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+            <div className="text-sm">
+              <p className="font-semibold text-white">
+                Bill {lastBillWa.invoiceNumber} ready for {lastBillWa.customerName} ({formatINR(lastBillWa.total)})
+              </p>
+              <p className="mt-0.5 text-xs text-emerald-200/80">
+                WhatsApp chat prepared for +91 {lastBillWa.customerPhone}. Tap below if the browser blocked auto-open.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={lastBillWa.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-emerald-400"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Send on WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={() => setLastBillWa(null)}
+              aria-label="Dismiss WhatsApp banner"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-200/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 1. Customer */}
       <div className="animate-card-in smooth-kpi rounded-xl border border-white/10 bg-[#0A0D14] p-5" style={{ animationDelay: '50ms' }}>
@@ -341,6 +407,21 @@ export const SalesView: React.FC<Props> = ({ data, onRefresh, onNotify, onInvoic
               />
             </div>
           )}
+
+          <label className="flex items-start gap-2.5 cursor-pointer select-none rounded-lg border border-white/10 bg-white/[0.02] px-3.5 py-2.5">
+            <input
+              type="checkbox"
+              checked={autoWhatsApp}
+              onChange={(e) => setAutoWhatsApp(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-white/20 bg-[#06080E] accent-emerald-400 cursor-pointer"
+            />
+            <span className="text-xs leading-relaxed text-slate-300">
+              <span className="font-medium text-white">Auto-open bill on customer&apos;s WhatsApp</span>
+              <span className="block text-slate-500">
+                Opens WhatsApp chat with the complete bill summary right after checkout (tap Send once).
+              </span>
+            </span>
+          </label>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/10 pt-5">
             <div className="flex flex-wrap items-center gap-6 text-sm">

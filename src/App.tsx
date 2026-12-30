@@ -12,6 +12,8 @@ import type {
 import {
   DEFAULT_STORE_ADDRESS,
   DEFAULT_STORE_HOURS,
+  buildInvoiceWhatsAppUrl,
+  openExternalLink,
   todayISO,
   uid,
 } from './lib/format';
@@ -295,11 +297,20 @@ export default function App() {
     }
   };
 
-  const handleInvoiceCreated = async (invoiceId: string) => {
+  const handleInvoiceCreated = async (invoiceId: string, autoWhatsApp = false): Promise<Invoice | null> => {
     const fresh = await loadAllData(true);
     setData(fresh);
-    const inv = fresh.invoices.find((i) => i.id === invoiceId);
-    if (inv) setActiveInvoice(inv);
+    const inv = fresh.invoices.find((i) => i.id === invoiceId) || null;
+    if (inv) {
+      setActiveInvoice(inv);
+      if (autoWhatsApp) {
+        const waUrl = buildInvoiceWhatsAppUrl(inv, fresh.settings.storeAddress);
+        if (waUrl) {
+          openExternalLink(waUrl);
+        }
+      }
+    }
+    return inv;
   };
 
   if (loading) {

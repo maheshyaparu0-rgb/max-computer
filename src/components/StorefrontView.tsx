@@ -557,25 +557,25 @@ export const StorefrontView: React.FC<Props> = ({
                             <button
                               type="button"
                               onClick={() => onInspectProduct(p)}
-                              className={`${btnAccentCls} px-3.5 py-2 text-xs`}
+                              className={`${btnAccentCls} h-9 px-3.5 text-xs`}
                             >
                               Inspect specs
                             </button>
                             <a
                               href="tel:+919595933909"
                               aria-label={`Call about ${p.model}`}
-                              className={`${btnSecondaryCls} h-9 w-9 p-0`}
+                              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-[#0E131F] text-slate-100 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-[#1558C9] hover:bg-[#141B2D] active:scale-[0.97] cursor-pointer"
                             >
-                              <Phone className="h-3.5 w-3.5" />
+                              <Phone className="h-4 w-4" />
                             </a>
                             <a
                               href={getWhatsAppInquiryUrl(waText)}
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={`WhatsApp about ${p.model}`}
-                              className={`${btnSecondaryCls} h-9 w-9 p-0 text-[#D4FF24]`}
+                              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-[#0E131F] text-[#D4FF24] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-[#D4FF24]/60 hover:bg-[#141B2D] active:scale-[0.97] cursor-pointer"
                             >
-                              <MessageCircle className="h-3.5 w-3.5" />
+                              <MessageCircle className="h-4 w-4" />
                             </a>
                           </div>
                         </div>

@@ -1,3 +1,5 @@
+import type { Invoice } from '../types';
+
 export const MAX_PRODUCTS = 25;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 export const STORE_NAME = 'MAX COMPUTER';
@@ -125,3 +127,62 @@ export function getMapSearchUrl(address: string): string {
 export function getWhatsAppInquiryUrl(text: string, phone = STORE_WA_NUMBER): string {
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
+
+export function normalizeWhatsAppPhone(phone: string): string | null {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return digits;
+  return null;
+}
+
+export function buildInvoiceWhatsAppMessage(invoice: Invoice, fallbackAddress?: string): string {
+  const items = Array.isArray(invoice.items) ? invoice.items : [];
+  const itemLines = items.map((item) => {
+    const serial = item.serialNumber ? ` (SN: ${item.serialNumber})` : '';
+    return `  - ${item.productName} × ${item.qty} = ${formatINR(item.lineTotal)}${serial}`;
+  });
+  const address = invoice.storeAddressSnapshot || fallbackAddress || DEFAULT_STORE_ADDRESS;
+  const lines = [
+    `Thank you for shopping at *${STORE_NAME}*!`,
+    'Here is your bill summary:',
+    '',
+    `• Invoice #: ${invoice.invoiceNumber}`,
+    `• Date: ${formatDateDDMMYYYY(invoice.invoiceDate)}`,
+    `• Customer: ${invoice.customerName}`,
+    ...(itemLines.length ? ['• Items:', ...itemLines] : []),
+    '',
+    `• Grand Total: *${formatINR(invoice.grandTotal)}* (incl. 9% SGST + 9% CGST)`,
+    `• Paid: ${formatINR(invoice.amountPaid)}`,
+    ...(invoice.balanceDue > 0 ? [`• Balance Due: *${formatINR(invoice.balanceDue)}*`] : []),
+    `• Payment: ${invoice.paymentMethod} (${invoice.paymentStatus})`,
+    '',
+    `Address: ${address}`,
+    `Contact: ${STORE_PHONE} / ${STORE_PHONE_ALT}`,
+  ];
+  return lines.join('\n');
+}
+
+export function buildInvoiceWhatsAppUrl(invoice: Invoice, fallbackAddress?: string): string | null {
+  const waPhone = normalizeWhatsAppPhone(invoice.customerPhone);
+  if (!waPhone) return null;
+  const msg = buildInvoiceWhatsAppMessage(invoice, fallbackAddress);
+  return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+}
+
+export function openExternalLink(url: string): void {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return;
+  } catch {
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
