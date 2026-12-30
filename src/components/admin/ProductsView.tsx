@@ -63,34 +63,47 @@ export const ProductsView: React.FC<Props> = ({ data, onRefresh, onNotify, onCon
   const atLimit = data.products.length >= MAX_PRODUCTS;
   const pct = Math.min(100, Math.round((displayProducts.length / MAX_PRODUCTS) * 100));
 
-  const thumbUrls = useMemo(() => {
+  const thumbState = useMemo(() => {
     const map = new Map<string, string>();
+    const toRevoke: string[] = [];
     for (const p of displayProducts) {
       const m = (data.mediaByProduct.get(p.id) || []).find((x) => x.kind === 'image');
-      if (m && (m.thumbBlob || m.blob)) {
-        map.set(p.id, URL.createObjectURL(m.thumbBlob || m.blob));
+      if (!m) continue;
+      if (m.thumbUrl || m.url) {
+        map.set(p.id, (m.thumbUrl || m.url)!);
+      } else if (m.thumbBlob || m.blob) {
+        const objUrl = URL.createObjectURL((m.thumbBlob || m.blob)!);
+        map.set(p.id, objUrl);
+        toRevoke.push(objUrl);
       }
     }
-    return map;
+    return { map, toRevoke };
   }, [displayProducts, data.mediaByProduct]);
+  const thumbUrls = thumbState.map;
 
   useEffect(() => {
     return () => {
-      thumbUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch { /* noop */ } });
+      thumbState.toRevoke.forEach((u) => { try { URL.revokeObjectURL(u); } catch { /* noop */ } });
     };
-  }, [thumbUrls]);
+  }, [thumbState]);
 
   const stagedUrls = useMemo(() => {
-    return stagedMedia.map((m) => ({
-      id: m.id,
-      kind: m.kind,
-      url: URL.createObjectURL(m.thumbBlob || m.blob),
-    }));
+    return stagedMedia.map((m) => {
+      if (m.thumbUrl || m.url) {
+        return { id: m.id, kind: m.kind, url: (m.thumbUrl || m.url)!, isObjectUrl: false };
+      }
+      const blob = m.thumbBlob || m.blob;
+      return { id: m.id, kind: m.kind, url: blob ? URL.createObjectURL(blob) : '', isObjectUrl: Boolean(blob) };
+    }).filter((u) => Boolean(u.url));
   }, [stagedMedia]);
 
   useEffect(() => {
     return () => {
-      stagedUrls.forEach((u) => { try { URL.revokeObjectURL(u.url); } catch { /* noop */ } });
+      stagedUrls.forEach((u) => {
+        if (u.isObjectUrl) {
+          try { URL.revokeObjectURL(u.url); } catch { /* noop */ }
+        }
+      });
     };
   }, [stagedUrls]);
 

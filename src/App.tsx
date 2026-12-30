@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Database, Lock } from 'lucide-react';
 import type {
   AppDataSnapshot,
   AppRoute,
@@ -17,12 +17,11 @@ import {
 } from './lib/format';
 import {
   addExpense,
-  clearBillingInvoiceStockData,
-  clearDemoData,
-  dbClient,
   loadAllData,
   saveSetting,
 } from './lib/db';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { checkIsSupabaseAdmin, signInSupabaseAdmin, signOutSupabaseAdmin } from './lib/supabaseDb';
 import { StorefrontView } from './components/StorefrontView';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { InvoiceModal } from './components/InvoiceModal';
@@ -61,7 +60,6 @@ const EMPTY_DATA: AppDataSnapshot = {
   expenses: [],
   repairs: [],
   settings: {
-    adminPin: '1234',
     storeAddress: DEFAULT_STORE_ADDRESS,
     storeHours: DEFAULT_STORE_HOURS,
     lowStockThreshold: 3,
@@ -76,12 +74,12 @@ export default function App() {
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
 
   // Modals
-  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [pendingRoute, setPendingRoute] = useState<AppRoute | null>(null);
-  const [pinValue, setPinValue] = useState('');
-  const [pinError, setPinError] = useState('');
-  const [pinAttempts, setPinAttempts] = useState(0);
-  const [pinLockedUntil, setPinLockedUntil] = useState(0);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
 
   const [inspectProduct, setInspectProduct] = useState<Product | null>(null);
   const [inspectStartVideo, setInspectStartVideo] = useState(false);
@@ -95,9 +93,7 @@ export default function App() {
     storeAddress: DEFAULT_STORE_ADDRESS,
     storeHours: DEFAULT_STORE_HOURS,
     lowStockThreshold: '3',
-    newPin: '',
   });
-  const [setError, setSetError] = useState('');
 
   // Toasts & Confirm
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -126,48 +122,52 @@ export default function App() {
     if (resolver) resolver(answer);
   };
 
-  const refreshData = useCallback(async () => {
-    const next = await loadAllData();
+  const refreshData = useCallback(async (adminOverride?: boolean) => {
+    if (!isSupabaseConfigured) return;
+    const asAdmin = adminOverride !== undefined ? adminOverride : isAdminUnlocked;
+    const next = await loadAllData(asAdmin);
     setData(next);
-  }, []);
+  }, [isAdminUnlocked]);
 
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setLoading(false);
+      return;
+    }
+
     let mounted = true;
     (async () => {
       try {
-        await dbClient.open();
-        let snap = await loadAllData();
-        const hasAnyDemoData =
-          snap.products.some((p) => p.isDemo) ||
-          snap.suppliers.some((s) => s.isDemo) ||
-          snap.purchases.some((p) => p.isDemo) ||
-          snap.customers.some((c) => c.isDemo) ||
-          snap.sales.some((s) => s.isDemo) ||
-          snap.invoices.some((i) => i.isDemo) ||
-          snap.payments.some((p) => p.isDemo) ||
-          snap.expenses.some((e) => e.isDemo) ||
-          snap.stockMovements.some((m) => m.isDemo) ||
-          snap.settings.demoSeeded !== 'cleared' ||
-          snap.settings.demoBizSeeded !== 'cleared';
-        if (hasAnyDemoData) {
-          await clearDemoData(snap.products);
-          snap = await loadAllData();
+        const { isAdmin } = await checkIsSupabaseAdmin();
+        const snap = await loadAllData(isAdmin);
+        if (mounted) {
+          setIsAdminUnlocked(isAdmin);
+          setData(snap);
         }
-        if (snap.settings.billingInvoiceStockClearedV1 !== 'done') {
-          await clearBillingInvoiceStockData();
-          snap = await loadAllData();
-        }
-        if (mounted) setData(snap);
       } catch (err) {
         if (mounted) {
-          notify(err instanceof Error ? `Startup error: ${err.message}` : 'Failed to initialize database.', 'error');
+          notify(err instanceof Error ? `Supabase error: ${err.message}` : 'Failed to connect to Supabase.', 'error');
         }
       } finally {
         if (mounted) setLoading(false);
       }
     })();
+
+    const authSub = supabase
+      ? supabase.auth.onAuthStateChange((event) => {
+          if (event === 'SIGNED_OUT' && mounted) {
+            setIsAdminUnlocked(false);
+            setRoute('home');
+            loadAllData(false).then((snap) => {
+              if (mounted) setData(snap);
+            }).catch(() => {});
+          }
+        }).data.subscription
+      : null;
+
     return () => {
       mounted = false;
+      authSub?.unsubscribe();
     };
   }, [notify]);
 
@@ -175,9 +175,8 @@ export default function App() {
     (next: AppRoute) => {
       if (next !== 'home' && !isAdminUnlocked) {
         setPendingRoute(next);
-        setPinValue('');
-        setPinError('');
-        setPinModalOpen(true);
+        setAuthError('');
+        setAuthModalOpen(true);
         return;
       }
       if (next === 'suppliers' || next === 'purchases') {
@@ -209,52 +208,50 @@ export default function App() {
     [isAdminUnlocked]
   );
 
-  const handlePinSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const now = Date.now();
-    if (pinLockedUntil > now) {
-      const waitSec = Math.ceil((pinLockedUntil - now) / 1000);
-      setPinError(`Too many incorrect attempts. Try again in ${waitSec}s.`);
-      return;
+  const openPendingRoute = (target: AppRoute) => {
+    if (target === 'suppliers') {
+      setRoute('purchases');
+    } else if (target === 'invoices') {
+      setSalesTab('invoices');
+      setRoute('sales');
+    } else if (target === 'customers') {
+      setSalesTab('customers');
+      setRoute('sales');
+    } else {
+      setRoute(target);
     }
-    const activePin = String(data.settings.adminPin || '1234');
-    if (pinValue.trim() === activePin) {
-      setPinAttempts(0);
-      setPinLockedUntil(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      await signInSupabaseAdmin(authEmail, authPassword);
+      const fresh = await loadAllData(true);
+      setData(fresh);
       setIsAdminUnlocked(true);
-      setPinModalOpen(false);
+      setAuthPassword('');
+      setAuthModalOpen(false);
       const target = pendingRoute || 'dashboard';
       setPendingRoute(null);
-      if (target === 'suppliers') {
-        setRoute('purchases');
-      } else if (target === 'invoices') {
-        setSalesTab('invoices');
-        setRoute('sales');
-      } else if (target === 'customers') {
-        setSalesTab('customers');
-        setRoute('sales');
-      } else {
-        setRoute(target);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      notify('Admin workspace unlocked.', 'success');
-    } else {
-      const nextAttempts = pinAttempts + 1;
-      if (nextAttempts >= 5) {
-        setPinAttempts(0);
-        setPinLockedUntil(now + 30_000);
-        setPinError('Too many incorrect attempts. Locked for 30 seconds.');
-      } else {
-        setPinAttempts(nextAttempts);
-        setPinError(`Incorrect PIN. (${5 - nextAttempts} attempts remaining before cooldown.)`);
-      }
+      openPendingRoute(target);
+      notify('Signed in as admin.', 'success');
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Sign-in failed.');
+    } finally {
+      setAuthBusy(false);
     }
   };
 
-  const handleLockAdmin = () => {
+  const handleSignOut = async () => {
+    await signOutSupabaseAdmin();
+    const publicSnap = await loadAllData(false);
+    setData(publicSnap);
     setIsAdminUnlocked(false);
     setRoute('home');
-    notify('Admin area locked.', 'info');
+    notify('Signed out of admin area.', 'info');
   };
 
   const openSettings = () => {
@@ -262,27 +259,22 @@ export default function App() {
       storeAddress: data.settings.storeAddress,
       storeHours: data.settings.storeHours,
       lowStockThreshold: String(data.settings.lowStockThreshold || 3),
-      newPin: '',
     });
-    setSetError('');
     setSettingsOpen(true);
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSetError('');
-    const newPin = setForm.newPin.trim();
-    if (newPin && !/^\d{4,8}$/.test(newPin)) {
-      setSetError('Admin PIN must be 4 to 8 digits.');
-      return;
+    try {
+      await saveSetting('storeAddress', setForm.storeAddress.trim());
+      await saveSetting('storeHours', setForm.storeHours.trim());
+      await saveSetting('lowStockThreshold', Math.max(1, Number(setForm.lowStockThreshold) || 3));
+      await refreshData();
+      setSettingsOpen(false);
+      notify('Store settings saved to Supabase.', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Failed to save settings.', 'error');
     }
-    await saveSetting('storeAddress', setForm.storeAddress.trim());
-    await saveSetting('storeHours', setForm.storeHours.trim());
-    await saveSetting('lowStockThreshold', Math.max(1, Number(setForm.lowStockThreshold) || 3));
-    if (newPin) await saveSetting('adminPin', newPin);
-    await refreshData();
-    setSettingsOpen(false);
-    notify('Store and admin settings saved.', 'success');
   };
 
   const handleSaveExpense = async (e: React.FormEvent) => {
@@ -297,14 +289,14 @@ export default function App() {
       await refreshData();
       setExpenseOpen(false);
       setExpForm({ category: '', amount: '', date: todayISO(), note: '' });
-      notify('Expense recorded.', 'success');
+      notify('Expense recorded in Supabase.', 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to save expense.', 'error');
     }
   };
 
   const handleInvoiceCreated = async (invoiceId: string) => {
-    const fresh = await loadAllData();
+    const fresh = await loadAllData(true);
     setData(fresh);
     const inv = fresh.invoices.find((i) => i.id === invoiceId);
     if (inv) setActiveInvoice(inv);
@@ -314,7 +306,33 @@ export default function App() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#030407] text-slate-100">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-[#D4FF24]" />
-        <p className="mt-4 text-sm font-medium text-slate-500">Loading showroom catalog...</p>
+        <p className="mt-4 text-sm font-medium text-slate-500">Connecting to Supabase...</p>
+      </div>
+    );
+  }
+
+  if (!isSupabaseConfigured) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#030407] px-6 text-slate-100">
+        <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#0A0D14] p-8 space-y-5 shadow-2xl">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#D4FF24]/30 bg-[#D4FF24]/10 text-[#D4FF24]">
+            <Database className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-white">Supabase Connection Required</h1>
+            <p className="mt-2 text-sm text-slate-400 leading-relaxed">
+              This app saves all records, repair jobs, invoices, and media exclusively in <strong className="text-slate-200">Supabase</strong> — browser storage is disabled.
+            </p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-[#06080E] p-4 space-y-2 text-xs text-slate-300">
+            <p className="font-semibold text-white">Add these two values in Settings → Secrets, then refresh:</p>
+            <p className="font-mono text-[#D4FF24]">VITE_SUPABASE_URL</p>
+            <p className="font-mono text-[#D4FF24]">VITE_SUPABASE_ANON_KEY</p>
+          </div>
+          <p className="text-xs text-slate-500">
+            Make sure you have already run <code className="font-mono text-slate-300">supabase/schema.sql</code>, created the <code className="font-mono text-slate-300">product-media</code> bucket, and added your admin account to <code className="font-mono text-slate-300">public.admin_users</code>.
+          </p>
+        </div>
       </div>
     );
   }
@@ -338,7 +356,7 @@ export default function App() {
           activeRoute={route}
           productCount={data.products.filter((p) => !p.stockOnly).length}
           onNavigate={navigate}
-          onLockAdmin={handleLockAdmin}
+          onLockAdmin={handleSignOut}
         >
           {route === 'dashboard' && (
             <DashboardView
@@ -448,42 +466,52 @@ export default function App() {
         onNotify={notify}
       />
 
-      {/* Admin PIN Modal */}
+      {/* Admin Sign In Modal (Supabase Auth) */}
       <Modal
-        open={pinModalOpen}
-        title="Admin Access"
-        onClose={() => setPinModalOpen(false)}
+        open={authModalOpen}
+        title="Admin Sign In"
+        onClose={() => setAuthModalOpen(false)}
         maxWidth="sm"
       >
-        <form onSubmit={handlePinSubmit} className="space-y-4">
+        <form onSubmit={handleLoginSubmit} className="space-y-4">
           <p className="text-sm text-slate-400">
-            Enter your admin PIN to open the business dashboard, inventory, billing, and backup tools.
+            Sign in with your Supabase admin email and password to manage inventory, billing, repairs, and backups.
           </p>
           <div>
-            <label className={labelCls}>Admin PIN</label>
+            <label className={labelCls}>Admin email</label>
             <input
-              type="password"
-              inputMode="numeric"
+              type="email"
+              autoComplete="email"
               autoFocus
-              value={pinValue}
+              value={authEmail}
               onChange={(e) => {
-                setPinValue(e.target.value);
-                setPinError('');
+                setAuthEmail(e.target.value);
+                setAuthError('');
               }}
-              placeholder="Enter admin PIN"
+              placeholder="admin@yourdomain.com"
               className={inputCls}
               required
             />
-            {pinError && <p className="mt-1.5 text-xs font-medium text-red-400">{pinError}</p>}
           </div>
-          {String(data.settings.adminPin || '1234') === '1234' && (
-            <p className="text-xs text-amber-300/90">
-              Still using the initial setup PIN (<code className="font-mono">1234</code>). Please change it in Settings after unlocking.
-            </p>
-          )}
-          <button type="submit" className={`${btnPrimaryCls} w-full py-2.5`}>
+          <div>
+            <label className={labelCls}>Password</label>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={authPassword}
+              onChange={(e) => {
+                setAuthPassword(e.target.value);
+                setAuthError('');
+              }}
+              placeholder="Enter password"
+              className={inputCls}
+              required
+            />
+            {authError && <p className="mt-1.5 text-xs font-medium text-red-400">{authError}</p>}
+          </div>
+          <button type="submit" disabled={authBusy} className={`${btnPrimaryCls} w-full py-2.5`}>
             <Lock className="h-4 w-4" />
-            Unlock workspace
+            {authBusy ? 'Signing in...' : 'Sign in as admin'}
           </button>
         </form>
       </Modal>
@@ -541,8 +569,8 @@ export default function App() {
         </form>
       </Modal>
 
-      {/* Store & Admin Settings Modal */}
-      <Modal open={settingsOpen} title="Store & Admin Settings" onClose={() => setSettingsOpen(false)} maxWidth="md">
+      {/* Store Settings Modal */}
+      <Modal open={settingsOpen} title="Store Settings" onClose={() => setSettingsOpen(false)} maxWidth="md">
         <form onSubmit={handleSaveSettings} className="space-y-4">
           <div>
             <label className={labelCls}>Physical store address *</label>
@@ -563,32 +591,18 @@ export default function App() {
               required
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className={labelCls}>Low-stock threshold (units)</label>
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={setForm.lowStockThreshold}
-                onChange={(e) => setSetForm({ ...setForm, lowStockThreshold: e.target.value })}
-                className={inputCls}
-                required
-              />
-            </div>
-            <div>
-              <label className={labelCls}>New admin PIN (blank keeps current)</label>
-              <input
-                type="password"
-                inputMode="numeric"
-                value={setForm.newPin}
-                onChange={(e) => setSetForm({ ...setForm, newPin: e.target.value })}
-                placeholder="4–8 digits"
-                className={inputCls}
-              />
-            </div>
+          <div>
+            <label className={labelCls}>Low-stock threshold (units)</label>
+            <input
+              type="number"
+              min={1}
+              max={50}
+              value={setForm.lowStockThreshold}
+              onChange={(e) => setSetForm({ ...setForm, lowStockThreshold: e.target.value })}
+              className={inputCls}
+              required
+            />
           </div>
-          {setError && <p className="text-xs font-medium text-red-400">{setError}</p>}
           <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
             <button type="button" onClick={() => setSettingsOpen(false)} className={btnGhostCls}>Cancel</button>
             <button type="submit" className={btnPrimaryCls}>Save settings</button>

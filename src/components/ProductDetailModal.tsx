@@ -27,22 +27,29 @@ export const ProductDetailModal: React.FC<Props> = ({
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const blobItems = useMemo(() => {
-    return media.map((m) => ({
-      id: m.id,
-      kind: m.kind,
-      name: m.name,
-      url: URL.createObjectURL(m.blob),
-      thumbUrl: m.thumbBlob ? URL.createObjectURL(m.thumbBlob) : null,
-      isObjectUrl: true,
-    }));
+    return media.map((m) => {
+      const hasRemoteUrl = Boolean(m.url);
+      const url = m.url || (m.blob ? URL.createObjectURL(m.blob) : '');
+      const hasRemoteThumb = Boolean(m.thumbUrl);
+      const thumbUrl = m.thumbUrl || (m.thumbBlob ? URL.createObjectURL(m.thumbBlob) : null);
+      return {
+        id: m.id,
+        kind: m.kind,
+        name: m.name,
+        url,
+        thumbUrl,
+        isObjectUrl: !hasRemoteUrl && Boolean(m.blob),
+        isThumbObjectUrl: !hasRemoteThumb && Boolean(m.thumbBlob),
+      };
+    }).filter((item) => Boolean(item.url));
   }, [media]);
 
   useEffect(() => {
     return () => {
       for (const u of blobItems) {
         try {
-          URL.revokeObjectURL(u.url);
-          if (u.thumbUrl) URL.revokeObjectURL(u.thumbUrl);
+          if (u.isObjectUrl) URL.revokeObjectURL(u.url);
+          if (u.isThumbObjectUrl && u.thumbUrl) URL.revokeObjectURL(u.thumbUrl);
         } catch {
           // noop
         }
@@ -61,6 +68,7 @@ export const ProductDetailModal: React.FC<Props> = ({
         url: catalogVideoUrl,
         thumbUrl: null,
         isObjectUrl: false,
+        isThumbObjectUrl: false,
       });
     }
     return items;

@@ -50,8 +50,12 @@ export interface ProductMedia {
   size: number;
   width?: number | null;
   height?: number | null;
-  blob: Blob;
+  blob?: Blob | null;
   thumbBlob?: Blob | null;
+  url?: string | null;
+  thumbUrl?: string | null;
+  storagePath?: string | null;
+  thumbPath?: string | null;
   createdAt?: string;
 }
 
@@ -196,7 +200,6 @@ export interface Expense {
 }
 
 export interface AppSettings {
-  adminPin: string;
   storeAddress: string;
   storeHours: string;
   lowStockThreshold: number;

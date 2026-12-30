@@ -11,6 +11,7 @@ import {
   formatINR,
 } from '../../lib/format';
 import { getInvoiceHsnSummary } from '../InvoiceModal';
+import { buildXlsxBlob } from '../../lib/excelBackup';
 import { getStaggerDelayMs } from '../../lib/motion';
 import {
   PaymentStatusText,
@@ -51,17 +52,6 @@ function currentMonthKey(): string {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   return `${y}-${m}`;
-}
-
-function escapeCsvCell(value: string | number): string {
-  let s = String(value ?? '');
-  if (typeof value !== 'number' && /^[=+\-@\t\r]/.test(s)) {
-    s = `'${s}`;
-  }
-  if (/[",\n\r]/.test(s)) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
 }
 
 export const MonthlyRecordView: React.FC<Props> = ({ data, onViewInvoice, onNotify }) => {
@@ -186,69 +176,92 @@ export const MonthlyRecordView: React.FC<Props> = ({ data, onViewInvoice, onNoti
     };
   }, [monthInvoices]);
 
-  const handleExportCsv = () => {
+  const handleExportExcel = async () => {
     if (!monthInvoices.length) {
       onNotify('No bills in the selected period to export.', 'warning');
       return;
     }
-    const headers = [
-      'Bill No',
-      'Date',
-      'Customer',
-      'Mobile',
-      'Items',
-      'Qty',
-      'HSN',
-      'Payment Method',
-      'Status',
-      'Bill Total (INR)',
-      'Amount Paid (INR)',
-      'Balance Due (INR)',
-    ];
-    const rows = monthInvoices.map((inv) => {
-      const qty = (inv.items || []).reduce((a, i) => a + (Number(i.qty) || 0), 0);
-      const itemsText = (inv.items || []).map((i) => `${i.productName} x${i.qty}`).join('; ');
-      return [
-        inv.invoiceNumber,
-        formatDateDDMMYYYY(inv.invoiceDate),
-        inv.customerName,
-        inv.customerPhone,
-        itemsText,
-        qty,
-        getInvoiceHsnSummary(inv),
-        inv.paymentMethod,
-        inv.paymentStatus,
-        inv.grandTotal,
-        inv.amountPaid,
-        inv.balanceDue,
-      ].map(escapeCsvCell).join(',');
-    });
-    const summaryRow = [
-      'TOTAL',
-      formatMonthLabel(selectedMonth),
-      `${totals.bills} bills`,
-      '',
-      '',
-      totals.units,
-      '',
-      '',
-      '',
-      totals.totalBilled,
-      totals.amountPaid,
-      totals.balanceDue,
-    ].map(escapeCsvCell).join(',');
+    try {
+      const headers = [
+        'Bill No',
+        'Date',
+        'Customer',
+        'Mobile',
+        'Items',
+        'Qty',
+        'HSN',
+        'Payment Method',
+        'Status',
+        'Bill Total (INR)',
+        'Amount Paid (INR)',
+        'Balance Due (INR)',
+      ];
+      const rows = monthInvoices.map((inv) => {
+        const qty = (inv.items || []).reduce((a, i) => a + (Number(i.qty) || 0), 0);
+        const itemsText = (inv.items || []).map((i) => `${i.productName} x${i.qty}`).join('; ');
+        return [
+          inv.invoiceNumber,
+          formatDateDDMMYYYY(inv.invoiceDate),
+          inv.customerName,
+          inv.customerPhone,
+          itemsText,
+          qty,
+          getInvoiceHsnSummary(inv),
+          inv.paymentMethod,
+          inv.paymentStatus,
+          Number(inv.grandTotal) || 0,
+          Number(inv.amountPaid) || 0,
+          Number(inv.balanceDue) || 0,
+        ];
+      });
+      const summaryRow = [
+        'TOTAL',
+        formatMonthLabel(selectedMonth),
+        `${totals.bills} bills`,
+        '',
+        '',
+        totals.units,
+        '',
+        '',
+        '',
+        totals.totalBilled,
+        totals.amountPaid,
+        totals.balanceDue,
+      ];
 
-    const csv = [headers.map(escapeCsvCell).join(','), ...rows, summaryRow].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `MAX-COMPUTER-statement-${selectedMonth}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    onNotify(`Exported ${formatMonthLabel(selectedMonth)} statement CSV.`, 'success');
+      const summarySheetRows: Array<Array<string | number>> = [
+        ['Store', STORE_NAME],
+        ['Period', formatMonthLabel(selectedMonth)],
+        ['Total Bills', totals.bills],
+        ['Total Units Sold', totals.units],
+        ['Total Billed (INR)', totals.totalBilled],
+        ['Amount Collected (INR)', totals.amountPaid],
+        ['Balance Due (INR)', totals.balanceDue],
+        ['Paid Bills', totals.paidCount],
+        ['Partial Bills', totals.partialCount],
+        ['Pending Bills', totals.pendingCount],
+        ['UPI Total (INR)', totals.byMethod.UPI || 0],
+        ['Cash Total (INR)', totals.byMethod.Cash || 0],
+        ['Card Total (INR)', totals.byMethod.Card || 0],
+        ['Bank Transfer Total (INR)', totals.byMethod['Bank Transfer'] || 0],
+      ];
+
+      const blob = await buildXlsxBlob([
+        { name: 'Statement', headers, rows: [...rows, summaryRow] },
+        { name: 'Summary', headers: ['Metric', 'Value'], rows: summarySheetRows },
+      ]);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MAX-COMPUTER-statement-${selectedMonth}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      onNotify(`Exported ${formatMonthLabel(selectedMonth)} statement Excel (.xlsx).`, 'success');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Failed to export Excel statement.', 'error');
+    }
   };
 
   const handlePrintStatement = () => {
@@ -289,9 +302,9 @@ export const MonthlyRecordView: React.FC<Props> = ({ data, onViewInvoice, onNoti
               <option value="all">All Months</option>
             </select>
           </div>
-          <button type="button" onClick={handleExportCsv} className={btnSecondaryCls}>
+          <button type="button" onClick={handleExportExcel} className={btnSecondaryCls}>
             <Download className="h-4 w-4" />
-            Export CSV
+            Export Excel
           </button>
           <button type="button" onClick={handlePrintStatement} className={btnPrimaryCls}>
             <Printer className="h-4 w-4" />

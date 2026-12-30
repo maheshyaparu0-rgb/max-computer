@@ -67,21 +67,28 @@ export const StorefrontView: React.FC<Props> = ({
   const [maxBudget, setMaxBudget] = useState(300000);
   const [hoveredVideoId, setHoveredVideoId] = useState<string | null>(null);
 
-  const thumbUrls = useMemo(() => {
+  const thumbState = useMemo(() => {
     const map = new Map<string, string>();
+    const toRevoke: string[] = [];
     for (const p of data.products) {
       const mediaList = data.mediaByProduct.get(p.id) || [];
       const firstImg = mediaList.find((m) => m.kind === 'image');
-      if (firstImg && (firstImg.thumbBlob || firstImg.blob)) {
-        map.set(p.id, URL.createObjectURL(firstImg.thumbBlob || firstImg.blob));
+      if (!firstImg) continue;
+      if (firstImg.thumbUrl || firstImg.url) {
+        map.set(p.id, (firstImg.thumbUrl || firstImg.url)!);
+      } else if (firstImg.thumbBlob || firstImg.blob) {
+        const objUrl = URL.createObjectURL((firstImg.thumbBlob || firstImg.blob)!);
+        map.set(p.id, objUrl);
+        toRevoke.push(objUrl);
       }
     }
-    return map;
+    return { map, toRevoke };
   }, [data.products, data.mediaByProduct]);
+  const thumbUrls = thumbState.map;
 
   useEffect(() => {
     return () => {
-      thumbUrls.forEach((url) => {
+      thumbState.toRevoke.forEach((url) => {
         try {
           URL.revokeObjectURL(url);
         } catch {
@@ -89,7 +96,7 @@ export const StorefrontView: React.FC<Props> = ({
         }
       });
     };
-  }, [thumbUrls]);
+  }, [thumbState]);
 
   const soldCounts = useMemo(() => {
     const map = new Map<string, number>();

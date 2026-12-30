@@ -401,6 +401,87 @@ create policy "Admins manage settings"
   using (public.is_admin())
   with check (public.is_admin());
 
+-- 15. Supabase Storage buckets, upload limits & RLS policies
+-- Public showcase bucket (only storefront laptop photos/videos; 50 MB limit & media-only MIME types)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'product-media',
+  'product-media',
+  true,
+  52428800,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/ogg', 'video/quicktime']
+)
+on conflict (id) do update set
+  public = true,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- Private stock-only bucket (admin-only signed URLs; no public read access)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'stock-media',
+  'stock-media',
+  false,
+  52428800,
+  array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/ogg', 'video/quicktime']
+)
+on conflict (id) do update set
+  public = false,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- Policies for public "product-media" bucket
+drop policy if exists "Public reads product-media" on storage.objects;
+create policy "Public reads product-media"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id = 'product-media');
+
+drop policy if exists "Admins upload product-media" on storage.objects;
+create policy "Admins upload product-media"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'product-media' and public.is_admin());
+
+drop policy if exists "Admins update product-media" on storage.objects;
+create policy "Admins update product-media"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'product-media' and public.is_admin())
+  with check (bucket_id = 'product-media' and public.is_admin());
+
+drop policy if exists "Admins delete product-media" on storage.objects;
+create policy "Admins delete product-media"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'product-media' and public.is_admin());
+
+-- Policies for private "stock-media" bucket (admins only — no anonymous read)
+drop policy if exists "Admins read stock-media" on storage.objects;
+create policy "Admins read stock-media"
+  on storage.objects for select
+  to authenticated
+  using (bucket_id = 'stock-media' and public.is_admin());
+
+drop policy if exists "Admins upload stock-media" on storage.objects;
+create policy "Admins upload stock-media"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'stock-media' and public.is_admin());
+
+drop policy if exists "Admins update stock-media" on storage.objects;
+create policy "Admins update stock-media"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'stock-media' and public.is_admin())
+  with check (bucket_id = 'stock-media' and public.is_admin());
+
+drop policy if exists "Admins delete stock-media" on storage.objects;
+create policy "Admins delete stock-media"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'stock-media' and public.is_admin());
+
 -- After creating your user in Supabase Dashboard -> Authentication -> Users,
 -- uncomment and run this with your real email address:
 --

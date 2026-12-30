@@ -11,9 +11,21 @@ export interface ProcessedMedia {
   thumbBlob?: Blob | null;
 }
 
+const ALLOWED_IMAGE_UPLOAD_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+]);
+
 export async function compressImageToBlobs(file: File): Promise<ProcessedMedia> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error(`Unsupported image file: ${file.name}`);
+  if (!ALLOWED_IMAGE_UPLOAD_MIMES.has(file.type.toLowerCase())) {
+    throw new Error(`Unsupported image format: ${file.name}. Please upload JPG, PNG, WebP, GIF, or AVIF.`);
+  }
+  if (file.size > MAX_VIDEO_BYTES) {
+    throw new Error(`Image "${file.name}" is ${formatBytes(file.size)}, which exceeds the 50 MB limit.`);
   }
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const url = URL.createObjectURL(file);
